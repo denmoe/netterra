@@ -43,18 +43,62 @@ final class JsonCrawlStorage
                     break;
                 }
             }
+            // Ensure the record being merged has an ID before resolving references.
             if ($index === null) {
                 $result = ['id' => Uuid::v4()->toRfc4122(), ...$result];
+            } else {
+                $result['id'] = $records[$index]['id'] ?? Uuid::v4()->toRfc4122();
+            }
+
+            $referenceTargets = [];
+            foreach ($records as $record) {
+                if (is_array($record) && isset($record['target'], $record['id']) && is_string($record['target']) && is_string($record['id'])) {
+                    $referenceTargets[$record['target']] = $record['id'];
+                }
+            }
+            $referenceTargets[$result['target']] = $result['id'];
+            $referenceDomains = $this->referenceDomains($result['references'] ?? []);
+            $references = [];
+            foreach ($referenceDomains as $domain) {
+                $references[] = [
+                    'targetId' => $referenceTargets[$domain] ?? null,
+                    'target' => $domain,
+                ];
+            }
+
+            if ($index === null) {
+                $result['references'] = $references;
                 $records[] = $result;
             } else {
                 $existing = $records[$index];
-                $references = array_values(array_unique([
-                    ...(is_array($existing['references'] ?? null) ? $existing['references'] : []),
-                    ...(is_array($result['references'] ?? null) ? $result['references'] : []),
+                $mergedDomains = array_values(array_unique([
+                    ...$this->referenceDomains($existing['references'] ?? []),
+                    ...$referenceDomains,
                 ]));
-                $result = [...$existing, ...$result, 'id' => $existing['id'] ?? Uuid::v4()->toRfc4122(), 'references' => $references];
+                sort($mergedDomains, SORT_STRING);
+                $result = [...$existing, ...$result, 'references' => array_map(static fn (string $domain): array => [
+                    'targetId' => $referenceTargets[$domain] ?? null,
+                    'target' => $domain,
+                ], $mergedDomains)];
                 $records[$index] = $result;
             }
+
+            // A target may have acquired an ID in a later crawl; refresh all inbound references.
+            $referenceTargets[$result['target']] = $result['id'];
+            foreach ($records as &$record) {
+                if (!is_array($record) || !is_array($record['references'] ?? null)) {
+                    continue;
+                }
+                foreach ($record['references'] as &$reference) {
+                    if (is_string($reference)) {
+                        $reference = ['targetId' => $referenceTargets[$reference] ?? null, 'target' => $reference];
+                    } elseif (is_array($reference) && isset($reference['target']) && is_string($reference['target'])) {
+                        $reference['targetId'] = $referenceTargets[$reference['target']] ?? ($reference['targetId'] ?? null);
+                    }
+                }
+                unset($reference);
+            }
+            unset($record);
             $encoded = json_encode($records, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
             rewind($handle);
             if (!ftruncate($handle, 0) || fwrite($handle, $encoded) !== strlen($encoded)) {
@@ -66,5 +110,23 @@ final class JsonCrawlStorage
         } finally {
             fclose($handle);
         }
+    }
+
+    /** @return list<string> */
+    private function referenceDomains(mixed $references): array
+    {
+        if (!is_array($references)) {
+            return [];
+        }
+        $domains = [];
+        foreach ($references as $reference) {
+            $domain = is_string($reference) ? $reference : (is_array($reference) ? ($reference['target'] ?? null) : null);
+            if (is_string($domain) && $domain !== '') {
+                $domains[$domain] = true;
+            }
+        }
+        $result = array_keys($domains);
+        sort($result, SORT_STRING);
+        return $result;
     }
 }

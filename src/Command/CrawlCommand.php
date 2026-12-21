@@ -70,6 +70,10 @@ final class CrawlCommand extends Command
             }
 
             foreach ($result['references'] as $reference) {
+                $reference = is_array($reference) ? ($reference['target'] ?? null) : $reference;
+                if (!is_string($reference)) {
+                    continue;
+                }
                 if (isset($visited[$reference])) {
                     continue;
                 }

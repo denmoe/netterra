@@ -24,7 +24,7 @@ Expected response: `{"status":"ok"}`.
 
 ## Homepage crawl (MVP)
 
-`POST /api/crawl` accepts JSON containing a domain. Successful responses are saved in `var/crawls.json`, with one record per normalized target domain. Repeated crawls update that record and merge its deduplicated `references` list. Override the storage path with `CRAWL_STORAGE_FILE`.
+`POST /api/crawl` accepts JSON containing a domain. Successful responses are saved in `var/crawls.json`, with one record per normalized target domain. Each record has a stable `id`. Its `references` list contains objects with the referenced domain in `target` and that domain record's ID in `targetId`. `targetId` is `null` until that domain has been crawled and stored; a later crawl fills in the ID. Repeated crawls merge references by target domain. Override the storage path with `CRAWL_STORAGE_FILE`.
 
 The start URL is automatically set to HTTPS with a root path:
 
@@ -34,7 +34,7 @@ curl -X POST http://127.0.0.1:8000/api/crawl \
   -d '{"domain":"example.org"}'
 ```
 
-The endpoint fetches only the homepage, follows up to five HTTP(S) redirects, and returns the seed domain as `target`, the requested and final URLs under `request`, and deduplicated referenced domains under `references`. Private and reserved destination addresses are rejected. HTML responses are limited to 2 MB.
+The endpoint fetches only the homepage, follows up to five HTTP(S) redirects, and returns the seed domain as `target`, the requested and final URLs under `request`, and deduplicated references under `references`. Each reference has the form `{ "targetId": "…", "target": "example.org" }`; `targetId` is `null` if the referenced domain has no stored crawl record yet. Private and reserved destination addresses are rejected. HTML responses are limited to 2 MB.
 
 Run the same crawl from the command line:
 

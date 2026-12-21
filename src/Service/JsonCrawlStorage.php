@@ -11,6 +11,26 @@ final class JsonCrawlStorage implements CrawlStorageInterface
     {
     }
 
+    /** @return list<array<string, mixed>> */
+    public function all(): array
+    {
+        if (!is_file($this->filePath)) {
+            return [];
+        }
+
+        $contents = file_get_contents($this->filePath);
+        if ($contents === false || trim($contents) === '') {
+            return [];
+        }
+
+        $records = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($records) || !array_is_list($records)) {
+            throw new \RuntimeException('Crawl storage must contain a JSON array.');
+        }
+
+        return $records;
+    }
+
     /** @param array<string, mixed> $result */
     public function merge(array $result): array
     {

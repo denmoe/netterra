@@ -35,3 +35,11 @@ curl -X POST http://127.0.0.1:8000/api/crawl \
 ```
 
 The endpoint fetches only the homepage, follows up to five HTTP(S) redirects, and returns the seed domain as `target`, the requested and final URLs under `request`, and deduplicated referenced domains under `references`. Private and reserved destination addresses are rejected. HTML responses are limited to 2 MB.
+
+Run the same crawl from the command line:
+
+```sh
+php bin/console app:crawl example.org
+```
+
+The command merges the result into the same `var/crawls.json` storage used by the API (or the path configured by `CRAWL_STORAGE_FILE`). It exits with a failure status if the crawl or storage operation fails, so it can also be used from cron or a systemd timer.

@@ -4,7 +4,7 @@ namespace App\Service;
 
 use Symfony\Component\Uid\Uuid;
 
-/** Stores crawl results as an append-only JSON array, without constraining payload fields. */
+/** Stores one merged crawl result per target, without constraining payload fields. */
 final class JsonCrawlStorage
 {
     public function __construct(private readonly string $filePath)
@@ -12,10 +12,11 @@ final class JsonCrawlStorage
     }
 
     /** @param array<string, mixed> $result */
-    public function append(array $result): void
+    public function merge(array $result): array
     {
-        // Keep the storage identifier separate from the crawler response payload.
-        $result = ['id' => Uuid::v4()->toRfc4122(), ...$result];
+        if (!isset($result['target']) || !is_string($result['target'])) {
+            throw new \InvalidArgumentException('Crawl result must contain a target domain.');
+        }
         $directory = dirname($this->filePath);
         if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
             throw new \RuntimeException(sprintf('Could not create storage directory "%s".', $directory));
@@ -35,7 +36,25 @@ final class JsonCrawlStorage
             if (!is_array($records) || !array_is_list($records)) {
                 throw new \RuntimeException('Crawl storage must contain a JSON array.');
             }
-            $records[] = $result;
+            $index = null;
+            foreach ($records as $i => $record) {
+                if (is_array($record) && ($record['target'] ?? null) === $result['target']) {
+                    $index = $i;
+                    break;
+                }
+            }
+            if ($index === null) {
+                $result = ['id' => Uuid::v4()->toRfc4122(), ...$result];
+                $records[] = $result;
+            } else {
+                $existing = $records[$index];
+                $references = array_values(array_unique([
+                    ...(is_array($existing['references'] ?? null) ? $existing['references'] : []),
+                    ...(is_array($result['references'] ?? null) ? $result['references'] : []),
+                ]));
+                $result = [...$existing, ...$result, 'id' => $existing['id'] ?? Uuid::v4()->toRfc4122(), 'references' => $references];
+                $records[$index] = $result;
+            }
             $encoded = json_encode($records, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
             rewind($handle);
             if (!ftruncate($handle, 0) || fwrite($handle, $encoded) !== strlen($encoded)) {
@@ -43,6 +62,7 @@ final class JsonCrawlStorage
             }
             fflush($handle);
             flock($handle, LOCK_UN);
+            return $result;
         } finally {
             fclose($handle);
         }

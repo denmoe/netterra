@@ -24,7 +24,7 @@ Expected response: `{"status":"ok"}`.
 
 ## Homepage crawl (MVP)
 
-`POST /api/crawl` accepts JSON containing a domain. Successful responses are also saved as an entry in `var/crawls.json`. Each record contains the complete crawl response, allowing response fields to be added later without a database schema migration. Override the storage path with `CRAWL_STORAGE_FILE`.
+`POST /api/crawl` accepts JSON containing a domain. Successful responses are saved in `var/crawls.json`, with one record per normalized target domain. Repeated crawls update that record and merge its deduplicated `references` list. Override the storage path with `CRAWL_STORAGE_FILE`.
 
 The start URL is automatically set to HTTPS with a root path:
 

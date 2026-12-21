@@ -26,7 +26,7 @@ final class CrawlController
 
         try {
             $result = $crawler->crawl('https://'.trim($payload['domain']).'/');
-            $storage->append($result);
+            $result = $storage->merge($result);
 
             return new JsonResponse($result);
         } catch (CrawlException $exception) {

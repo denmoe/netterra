@@ -24,7 +24,9 @@ Erwartete Antwort: `{"status":"ok"}`.
 
 ## Startseiten-Crawl (MVP)
 
-`POST /api/crawl` erwartet JSON mit einer Domain. Die Start-URL wird automatisch als HTTPS-URL mit Wurzelpfad gesetzt:
+`POST /api/crawl` erwartet JSON mit einer Domain. Erfolgreiche Antworten werden zusätzlich als Eintrag in `var/crawls.json` gespeichert. Der Datensatz enthält jeweils die vollständige Crawl-Antwort; dadurch können später weitere Response-Felder ergänzt werden, ohne ein Datenbankschema migrieren zu müssen. Der Speicherpfad kann über `CRAWL_STORAGE_FILE` überschrieben werden.
+
+Die Start-URL wird automatisch als HTTPS-URL mit Wurzelpfad gesetzt:
 
 ```sh
 curl -X POST http://127.0.0.1:8000/api/crawl \\

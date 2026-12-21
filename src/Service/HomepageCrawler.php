@@ -22,7 +22,16 @@ final class HomepageCrawler
         ]);
     }
 
-    /** @return array{target: string, request: array{requestedUrl: string, finalUrl: string}, references: list<string>} */
+    /** @return array{
+     *      target: string,
+     *      request: array{
+     *          requestedUrl: string,
+     *          finalUrl: string,
+     *          status: int
+     *      }, 
+     *      references: list<string>
+     *  }
+     */
     public function crawl(string $requestedUrl): array
     {
         $currentUrl = $this->normalizeHttpUrl($requestedUrl);
@@ -100,6 +109,7 @@ final class HomepageCrawler
             'request' => [
                 'requestedUrl' => $requestedUrl,
                 'finalUrl' => $currentUrl,
+                'status' => $status,
             ],
             'references' => $references,
         ];

@@ -17,11 +17,11 @@ final class CrawlController
         try {
             $payload = $request->toArray();
         } catch (\Throwable) {
-            return new JsonResponse(['error' => 'Der Request-Body muss gültiges JSON enthalten.'], 400);
+            return new JsonResponse(['error' => 'The request body must contain valid JSON.'], 400);
         }
 
         if (!isset($payload['domain']) || !is_string($payload['domain'])) {
-            return new JsonResponse(['error' => 'Das Feld "domain" muss einen Domainnamen enthalten.'], 400);
+            return new JsonResponse(['error' => 'The "domain" field must contain a domain name.'], 400);
         }
 
         try {

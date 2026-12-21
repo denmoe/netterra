@@ -1,38 +1,37 @@
 # Web Graph Explorer — Backend
 
-Minimales Symfony-7.4-LTS-Skeleton für die API des Web Graph Explorers. Der erste Endpunkt dient als einfacher Verfügbarkeitscheck; der Crawler wird in einem folgenden Schritt ergänzt.
+A minimal Symfony 7.4 LTS skeleton for the Web Graph Explorer API. The first endpoint is a basic health check; the crawler is planned as a follow-up step.
 
-## Voraussetzungen
+## Requirements
 
-- PHP 8.2 oder neuer
+- PHP 8.2 or later
 - Composer 2
 
-## Lokal starten
+## Run locally
 
 ```sh
 composer install
 php -S 127.0.0.1:8000 -t public
 ```
 
-Aufruf des Health-Endpunkts:
+Call the health endpoint:
 
 ```sh
 curl http://127.0.0.1:8000/api/health
 ```
 
-Erwartete Antwort: `{"status":"ok"}`.
+Expected response: `{"status":"ok"}`.
 
-## Startseiten-Crawl (MVP)
+## Homepage crawl (MVP)
 
-`POST /api/crawl` erwartet JSON mit einer Domain. Erfolgreiche Antworten werden zusätzlich als Eintrag in `var/crawls.json` gespeichert. Der Datensatz enthält jeweils die vollständige Crawl-Antwort; dadurch können später weitere Response-Felder ergänzt werden, ohne ein Datenbankschema migrieren zu müssen. Der Speicherpfad kann über `CRAWL_STORAGE_FILE` überschrieben werden.
+`POST /api/crawl` accepts JSON containing a domain. Successful responses are also saved as an entry in `var/crawls.json`. Each record contains the complete crawl response, allowing response fields to be added later without a database schema migration. Override the storage path with `CRAWL_STORAGE_FILE`.
 
-Die Start-URL wird automatisch als HTTPS-URL mit Wurzelpfad gesetzt:
+The start URL is automatically set to HTTPS with a root path:
 
 ```sh
-curl -X POST http://127.0.0.1:8000/api/crawl \\
-  -H 'Content-Type: application/json' \\
+curl -X POST http://127.0.0.1:8000/api/crawl \
+  -H 'Content-Type: application/json' \
   -d '{"domain":"example.org"}'
 ```
 
-Der Endpoint ruft nur die Startseite ab, folgt maximal fünf HTTP(S)-Weiterleitungen und gibt die Seed-Domain als `target`, angeforderte und finale URL unter `request` sowie deduplizierte referenzierte Domains unter `references` zurück. Private und reservierte Zieladressen werden abgelehnt. HTML-Antworten sind auf 2 MB begrenzt.
-# netterra
+The endpoint fetches only the homepage, follows up to five HTTP(S) redirects, and returns the seed domain as `target`, the requested and final URLs under `request`, and deduplicated referenced domains under `references`. Private and reserved destination addresses are rejected. HTML responses are limited to 2 MB.

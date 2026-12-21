@@ -41,7 +41,7 @@ final class HomepageCrawler
         while (true) {
             $this->assertPublicDestination($currentUrl);
             if (isset($visited[$currentUrl])) {
-                throw new CrawlException('Die Seite enthält eine Weiterleitungsschleife.', 422);
+                throw new CrawlException('The page contains a redirect loop.', 422);
             }
             $visited[$currentUrl] = true;
 
@@ -50,12 +50,12 @@ final class HomepageCrawler
                 $status = $response->getStatusCode();
                 $headers = $response->getHeaders(false);
             } catch (\Throwable $exception) {
-                throw new CrawlException('Die Startseite konnte nicht abgerufen werden.', 502);
+                throw new CrawlException('The homepage could not be fetched.', 502);
             }
 
             if ($status >= 300 && $status < 400 && isset($headers['location'][0])) {
                 if ($redirects >= self::MAX_REDIRECTS) {
-                    throw new CrawlException('Die Seite hat das Weiterleitungslimit von fünf Sprüngen überschritten.', 422);
+                    throw new CrawlException('The page exceeded the limit of five redirects.', 422);
                 }
                 $currentUrl = $this->normalizeHttpUrl($this->resolveUrl($currentUrl, $headers['location'][0]));
                 ++$redirects;
@@ -63,12 +63,12 @@ final class HomepageCrawler
             }
 
             if ($status < 200 || $status >= 300) {
-                throw new CrawlException(sprintf('Die Startseite antwortete mit HTTP %d.', $status), 502);
+                throw new CrawlException(sprintf('The homepage responded with HTTP %d.', $status), 502);
             }
 
             $contentType = strtolower($headers['content-type'][0] ?? '');
             if (!str_contains($contentType, 'text/html') && !str_contains($contentType, 'application/xhtml+xml')) {
-                throw new CrawlException('Die Startadresse liefert kein HTML-Dokument.', 422);
+                throw new CrawlException('The start URL did not return an HTML document.', 422);
             }
 
             $html = $this->readLimitedBody($response);
@@ -119,15 +119,15 @@ final class HomepageCrawler
     {
         $url = trim($url);
         if ($url === '' || preg_match('/[\x00-\x20\\\\]/', $url)) {
-            throw new CrawlException('Bitte gib eine gültige HTTP- oder HTTPS-URL ein.', 400);
+            throw new CrawlException('Please provide a valid HTTP or HTTPS URL.', 400);
         }
         $parts = parse_url($url);
         if (!is_array($parts) || !isset($parts['scheme'], $parts['host']) || !in_array(strtolower($parts['scheme']), ['http', 'https'], true) || isset($parts['user']) || isset($parts['pass'])) {
-            throw new CrawlException('Bitte gib eine gültige HTTP- oder HTTPS-URL ohne Zugangsdaten ein.', 400);
+            throw new CrawlException('Please provide a valid HTTP or HTTPS URL without credentials.', 400);
         }
         $host = strtolower(rtrim($parts['host'], '.'));
         if ($host === '' || strlen($host) > 253) {
-            throw new CrawlException('Die URL enthält keinen gültigen Hostnamen.', 400);
+            throw new CrawlException('The URL does not contain a valid hostname.', 400);
         }
         $port = isset($parts['port']) ? ':'.$parts['port'] : '';
         $path = $parts['path'] ?? '/';
@@ -151,12 +151,12 @@ final class HomepageCrawler
         ));
 
         if ($addresses === []) {
-            throw new CrawlException('Der Hostname konnte nicht aufgelöst werden.', 422);
+            throw new CrawlException('The hostname could not be resolved.', 422);
         }
 
         foreach (array_unique($addresses) as $address) {
             if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-                throw new CrawlException('Ziele in privaten oder reservierten Netzwerken dürfen nicht abgerufen werden.', 422);
+                throw new CrawlException('Destinations in private or reserved networks cannot be fetched.', 422);
             }
         }
     }
@@ -167,11 +167,11 @@ final class HomepageCrawler
         $body = '';
         foreach ($stream as $chunk) {
             if ($chunk->isTimeout()) {
-                throw new CrawlException('Beim Lesen der Startseite trat ein Zeitlimit auf.', 502);
+                throw new CrawlException('A timeout occurred while reading the homepage.', 502);
             }
             $body .= $chunk->getContent();
             if (strlen($body) > self::MAX_HTML_BYTES) {
-                throw new CrawlException('Die Startseite überschreitet das Größenlimit von 2 MB.', 422);
+                throw new CrawlException('The homepage exceeds the 2 MB size limit.', 422);
             }
         }
 

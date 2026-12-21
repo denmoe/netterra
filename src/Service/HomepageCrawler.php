@@ -5,7 +5,7 @@ namespace App\Service;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-final class HomepageCrawler
+final class HomepageCrawler implements CrawlerInterface
 {
     private const MAX_REDIRECTS = 5;
     private const MAX_HTML_BYTES = 2_000_000;

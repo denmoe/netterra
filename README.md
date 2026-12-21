@@ -42,7 +42,7 @@ Run the same crawl from the command line:
 php bin/console app:crawl example.org
 ```
 
-The command merges the result into the same `var/crawls.json` storage used by the API (or the path configured by `CRAWL_STORAGE_FILE`). It exits with a failure status if the crawl or storage operation fails, so it can also be used from cron or a systemd timer.
+The command merges the result into the same `var/crawls.json` storage used by the API (or the path configured by `CRAWL_STORAGE_FILE`). Crawl or storage failures are printed to the command output and the command continues with any remaining queued domains.
 
 To also crawl domains discovered in each homepage, enable `--crawl-references`. `--max-references` limits how many discovered domains are crawled (default: 10):
 

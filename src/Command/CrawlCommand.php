@@ -3,8 +3,8 @@
 namespace App\Command;
 
 use App\Service\CrawlException;
-use App\Service\HomepageCrawler;
-use App\Service\JsonCrawlStorage;
+use App\Service\CrawlerInterface;
+use App\Service\CrawlStorageInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -20,8 +20,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class CrawlCommand extends Command
 {
     public function __construct(
-        private readonly HomepageCrawler $crawler,
-        private readonly JsonCrawlStorage $storage,
+        private readonly CrawlerInterface $crawler,
+        private readonly CrawlStorageInterface $storage,
     ) {
         parent::__construct();
     }
@@ -56,10 +56,10 @@ final class CrawlCommand extends Command
                 $result = $this->storage->merge($this->crawler->crawl($url));
             } catch (CrawlException $exception) {
                 $io->error(sprintf('Failed to crawl %s: %s', $url, $exception->getMessage()));
-                return Command::FAILURE;
+                continue;
             } catch (\Throwable $exception) {
                 $io->error('The crawl result could not be stored: '.$exception->getMessage());
-                return Command::FAILURE;
+                continue;
             }
 
             $visited[$result['target']] = true;

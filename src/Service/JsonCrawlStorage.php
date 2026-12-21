@@ -5,7 +5,7 @@ namespace App\Service;
 use Symfony\Component\Uid\Uuid;
 
 /** Stores one merged crawl result per target, without constraining payload fields. */
-final class JsonCrawlStorage
+final class JsonCrawlStorage implements CrawlStorageInterface
 {
     public function __construct(private readonly string $filePath)
     {

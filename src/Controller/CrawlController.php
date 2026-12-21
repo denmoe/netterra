@@ -19,12 +19,12 @@ final class CrawlController
             return new JsonResponse(['error' => 'Der Request-Body muss gültiges JSON enthalten.'], 400);
         }
 
-        if (!isset($payload['url']) || !is_string($payload['url'])) {
-            return new JsonResponse(['error' => 'Das Feld "url" muss eine HTTP- oder HTTPS-URL enthalten.'], 400);
+        if (!isset($payload['domain']) || !is_string($payload['domain'])) {
+            return new JsonResponse(['error' => 'Das Feld "domain" muss einen Domainnamen enthalten.'], 400);
         }
 
         try {
-            return new JsonResponse($crawler->crawl($payload['url']));
+            return new JsonResponse($crawler->crawl('https://'.trim($payload['domain']).'/'));
         } catch (CrawlException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], $exception->httpStatus);
         }

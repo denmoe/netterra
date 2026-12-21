@@ -22,7 +22,7 @@ final class HomepageCrawler
         ]);
     }
 
-    /** @return array{requestedUrl: string, finalUrl: string, sourceDomain: string, domains: list<string>, links: list<array{source: string, target: string}>} */
+    /** @return array{target: string, request: array{requestedUrl: string, finalUrl: string}, references: list<string>} */
     public function crawl(string $requestedUrl): array
     {
         $currentUrl = $this->normalizeHttpUrl($requestedUrl);
@@ -92,15 +92,16 @@ final class HomepageCrawler
             }
         }
 
-        $targets = array_keys($domains);
-        sort($targets, SORT_STRING);
+        $references = array_keys($domains);
+        sort($references, SORT_STRING);
 
         return [
-            'requestedUrl' => $requestedUrl,
-            'finalUrl' => $currentUrl,
-            'sourceDomain' => $sourceDomain,
-            'domains' => $targets,
-            'links' => array_map(static fn (string $target): array => ['source' => $sourceDomain, 'target' => $target], $targets),
+            'target' => $sourceDomain,
+            'request' => [
+                'requestedUrl' => $requestedUrl,
+                'finalUrl' => $currentUrl,
+            ],
+            'references' => $references,
         ];
     }
 

@@ -24,13 +24,13 @@ Erwartete Antwort: `{"status":"ok"}`.
 
 ## Startseiten-Crawl (MVP)
 
-`POST /api/crawl` erwartet JSON mit einer `url`:
+`POST /api/crawl` erwartet JSON mit einer Domain. Die Start-URL wird automatisch als HTTPS-URL mit Wurzelpfad gesetzt:
 
 ```sh
 curl -X POST http://127.0.0.1:8000/api/crawl \\
   -H 'Content-Type: application/json' \\
-  -d '{"url":"https://example.org"}'
+  -d '{"domain":"example.org"}'
 ```
 
-Der Endpoint ruft nur die Startseite ab, folgt maximal fünf HTTP(S)-Weiterleitungen und gibt finale URL, Seed-Domain sowie deduplizierte externe Domains und Verbindungen zurück. Private und reservierte Zieladressen werden abgelehnt. HTML-Antworten sind auf 2 MB begrenzt.
+Der Endpoint ruft nur die Startseite ab, folgt maximal fünf HTTP(S)-Weiterleitungen und gibt die Seed-Domain als `target`, angeforderte und finale URL unter `request` sowie deduplizierte referenzierte Domains unter `references` zurück. Private und reservierte Zieladressen werden abgelehnt. HTML-Antworten sind auf 2 MB begrenzt.
 # netterra

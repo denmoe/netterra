@@ -2,6 +2,8 @@
 
 namespace App\Service;
 
+use Symfony\Component\Uid\Uuid;
+
 /** Stores crawl results as an append-only JSON array, without constraining payload fields. */
 final class JsonCrawlStorage
 {
@@ -12,6 +14,8 @@ final class JsonCrawlStorage
     /** @param array<string, mixed> $result */
     public function append(array $result): void
     {
+        // Keep the storage identifier separate from the crawler response payload.
+        $result = ['id' => Uuid::v4()->toRfc4122(), ...$result];
         $directory = dirname($this->filePath);
         if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
             throw new \RuntimeException(sprintf('Could not create storage directory "%s".', $directory));

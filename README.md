@@ -51,3 +51,19 @@ php bin/console app:crawl example.org --crawl-references --max-references=25
 ```
 
 The limit applies across the command run, and domains are only queued once. Each crawled result is saved as it completes.
+
+## Tests
+
+Install the project dependencies, including the development dependencies:
+
+```sh
+composer install
+```
+
+Run the PHPUnit suite with:
+
+```sh
+php bin/phpunit
+```
+
+The tests are in `tests/`. They cover crawler URL validation and storage behavior, including reference merging and target ID resolution.

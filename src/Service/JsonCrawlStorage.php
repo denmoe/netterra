@@ -153,6 +153,62 @@ final class JsonCrawlStorage implements CrawlStorageInterface
         }
     }
 
+    /** @return array<string, mixed> */
+    public function markFailed(string $target, string $error, int $httpStatus): array
+    {
+        $records = $this->all();
+        foreach ($records as $record) {
+            if (($record['target'] ?? null) === $target) {
+                $record['status'] = 'failed';
+                $record['request'] = [...($record['request'] ?? []), 'errorMessage' => $error, 'httpStatus' => $httpStatus];
+                unset($record['error']);
+                return $this->replaceRecord($record);
+            }
+        }
+
+        return $this->merge([
+            'target' => $target,
+            'status' => 'failed',
+            'request' => ['errorMessage' => $error, 'httpStatus' => $httpStatus],
+            'references' => [],
+        ]);
+    }
+
+    /** @param array<string, mixed> $updated @return array<string, mixed> */
+    private function replaceRecord(array $updated): array
+    {
+        $handle = fopen($this->filePath, 'c+');
+        if (false === $handle) {
+            throw new \RuntimeException(sprintf('Could not open crawl storage file "%s".', $this->filePath));
+        }
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                throw new \RuntimeException('Could not lock crawl storage file.');
+            }
+            rewind($handle);
+            $contents = stream_get_contents($handle);
+            $records = '' === $contents ? [] : json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+            foreach ($records as &$record) {
+                if (($record['target'] ?? null) === $updated['target']) {
+                    $record = $updated;
+                    break;
+                }
+            }
+            unset($record);
+            $encoded = json_encode($records, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
+            rewind($handle);
+            if (!ftruncate($handle, 0) || fwrite($handle, $encoded) !== strlen($encoded)) {
+                throw new \RuntimeException('Could not write crawl storage file.');
+            }
+            fflush($handle);
+
+            return $updated;
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
     /** @return list<string> */
     private function referenceDomains(mixed $references): array
     {

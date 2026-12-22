@@ -55,9 +55,13 @@ final class CrawlCommand extends Command
             try {
                 $result = $this->storage->merge($this->crawler->crawl($url));
             } catch (CrawlException $exception) {
+                $failedTarget = strtolower((string) parse_url($url, PHP_URL_HOST));
+                $this->storage->markFailed($failedTarget, $exception->getMessage(), $exception->httpStatus);
                 $io->error(sprintf('Failed to crawl %s: %s', $url, $exception->getMessage()));
                 continue;
             } catch (\Throwable $exception) {
+                $failedTarget = strtolower((string) parse_url($url, PHP_URL_HOST));
+                $this->storage->markFailed($failedTarget, $exception->getMessage(), 500);
                 $io->error('The crawl result could not be stored: '.$exception->getMessage());
                 continue;
             }

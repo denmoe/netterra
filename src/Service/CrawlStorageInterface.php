@@ -8,4 +8,7 @@ interface CrawlStorageInterface
      * @return array<string, mixed>
      */
     public function merge(array $result): array;
+
+    /** @return array<string, mixed> */
+    public function markFailed(string $target, string $error, int $httpStatus): array;
 }

@@ -30,7 +30,11 @@ final class CrawlController
 
             return new JsonResponse($result);
         } catch (CrawlException $exception) {
+            $storage->markFailed(strtolower(trim($payload['domain'])), $exception->getMessage(), $exception->httpStatus);
             return new JsonResponse(['error' => $exception->getMessage()], $exception->httpStatus);
+        } catch (\Throwable $exception) {
+            $storage->markFailed(strtolower(trim($payload['domain'])), $exception->getMessage(), 500);
+            return new JsonResponse(['error' => 'The crawl could not be completed.'], 500);
         }
     }
 }

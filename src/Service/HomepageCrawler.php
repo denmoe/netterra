@@ -27,13 +27,15 @@ final class HomepageCrawler implements CrawlerInterface
      *      request: array{
      *          requestedUrl: string,
      *          finalUrl: string,
-     *          status: int
+     *          status: int,
+     *          requestedAt: string
      *      },
      *      references: list<string>
      *  }
      */
     public function crawl(string $requestedUrl): array
     {
+        $requestedAt = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format(\DateTimeInterface::ATOM);
         $currentUrl = $this->normalizeHttpUrl($requestedUrl);
         $visited = [];
         $redirects = 0;
@@ -110,6 +112,7 @@ final class HomepageCrawler implements CrawlerInterface
                 'requestedUrl' => $requestedUrl,
                 'finalUrl' => $currentUrl,
                 'status' => $status,
+                'requestedAt' => $requestedAt,
             ],
             'references' => $references,
         ];

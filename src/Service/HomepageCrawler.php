@@ -28,8 +28,8 @@ final class HomepageCrawler implements CrawlerInterface
      *          requestedUrl: string,
      *          finalUrl: string,
      *          status: int,
-     *          requestedAt: string
      *      },
+     *      meta: array{requestedAt: string, refCount: int},
      *      references: list<string>
      *  }
      */
@@ -112,7 +112,10 @@ final class HomepageCrawler implements CrawlerInterface
                 'requestedUrl' => $requestedUrl,
                 'finalUrl' => $currentUrl,
                 'status' => $status,
+            ],
+            'meta' => [
                 'requestedAt' => $requestedAt,
+                'refCount' => count($references),
             ],
             'references' => $references,
         ];

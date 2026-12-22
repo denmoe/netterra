@@ -65,9 +65,29 @@ final class JsonCrawlStorage implements CrawlStorageInterface
             }
             // Ensure the record being merged has an ID before resolving references.
             if (null === $index) {
-                $result = ['id' => Uuid::v4()->toRfc4122(), ...$result];
+                $result = ['id' => Uuid::v4()->toRfc4122(), 'status' => 'crawled', ...$result];
             } else {
                 $result['id'] = $records[$index]['id'] ?? Uuid::v4()->toRfc4122();
+                $result['status'] = 'crawled';
+            }
+
+            // Create pending records for newly discovered domains so every reference has an ID.
+            foreach ($this->referenceDomains($result['references'] ?? []) as $domain) {
+                $known = false;
+                foreach ($records as $record) {
+                    if (is_array($record) && ($record['target'] ?? null) === $domain) {
+                        $known = true;
+                        break;
+                    }
+                }
+                if (!$known && $domain !== $result['target']) {
+                    $records[] = [
+                        'id' => Uuid::v4()->toRfc4122(),
+                        'target' => $domain,
+                        'status' => 'pending',
+                        'references' => [],
+                    ];
+                }
             }
 
             $referenceTargets = [];

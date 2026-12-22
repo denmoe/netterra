@@ -67,3 +67,17 @@ php bin/phpunit
 ```
 
 The tests are in `tests/`. They cover crawler URL validation and storage behavior, including reference merging and target ID resolution.
+
+## Code style
+
+Check PHP formatting with PHP-CS-Fixer:
+
+```sh
+composer cs:check
+```
+
+Apply the configured Symfony coding standard:
+
+```sh
+composer cs:fix
+```

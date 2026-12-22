@@ -28,7 +28,7 @@ final class HomepageCrawler implements CrawlerInterface
      *          requestedUrl: string,
      *          finalUrl: string,
      *          status: int
-     *      }, 
+     *      },
      *      references: list<string>
      *  }
      */
@@ -85,7 +85,7 @@ final class HomepageCrawler implements CrawlerInterface
 
         foreach ($document->getElementsByTagName('a') as $anchor) {
             $href = trim($anchor->getAttribute('href'));
-            if ($href === '' || str_starts_with($href, '#')) {
+            if ('' === $href || str_starts_with($href, '#')) {
                 continue;
             }
 
@@ -118,7 +118,7 @@ final class HomepageCrawler implements CrawlerInterface
     private function normalizeHttpUrl(string $url): string
     {
         $url = trim($url);
-        if ($url === '' || preg_match('/[\x00-\x20\\\\]/', $url)) {
+        if ('' === $url || preg_match('/[\x00-\x20\\\\]/', $url)) {
             throw new CrawlException('Please provide a valid HTTP or HTTPS URL.', 400);
         }
         $parts = parse_url($url);
@@ -126,19 +126,20 @@ final class HomepageCrawler implements CrawlerInterface
             throw new CrawlException('Please provide a valid HTTP or HTTPS URL without credentials.', 400);
         }
         $host = strtolower(rtrim($parts['host'], '.'));
-        if ($host === '' || strlen($host) > 253) {
+        if ('' === $host || strlen($host) > 253) {
             throw new CrawlException('The URL does not contain a valid hostname.', 400);
         }
         $port = isset($parts['port']) ? ':'.$parts['port'] : '';
         $path = $parts['path'] ?? '/';
         $query = isset($parts['query']) ? '?'.$parts['query'] : '';
 
-        return strtolower($parts['scheme']).'://'.$host.$port.($path === '' ? '/' : $path).$query;
+        return strtolower($parts['scheme']).'://'.$host.$port.('' === $path ? '/' : $path).$query;
     }
 
     private function domainFromUrl(string $url): string
     {
         $host = parse_url($url, PHP_URL_HOST);
+
         return strtolower(rtrim((string) $host, '.'));
     }
 
@@ -150,12 +151,12 @@ final class HomepageCrawler implements CrawlerInterface
             dns_get_record($host, DNS_AAAA) ?: [],
         ));
 
-        if ($addresses === []) {
+        if ([] === $addresses) {
             throw new CrawlException('The hostname could not be resolved.', 422);
         }
 
         foreach (array_unique($addresses) as $address) {
-            if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            if (false === filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
                 throw new CrawlException('Destinations in private or reserved networks cannot be fetched.', 422);
             }
         }
@@ -203,9 +204,9 @@ final class HomepageCrawler implements CrawlerInterface
         $joined = $directory.$reference;
         $segments = [];
         foreach (explode('/', $joined) as $segment) {
-            if ($segment === '..') {
+            if ('..' === $segment) {
                 array_pop($segments);
-            } elseif ($segment !== '.') {
+            } elseif ('.' !== $segment) {
                 $segments[] = $segment;
             }
         }

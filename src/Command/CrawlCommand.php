@@ -2,14 +2,14 @@
 
 namespace App\Command;
 
-use App\Service\CrawlException;
 use App\Service\CrawlerInterface;
+use App\Service\CrawlException;
 use App\Service\CrawlStorageInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -39,7 +39,7 @@ final class CrawlCommand extends Command
         $domain = trim((string) $input->getArgument('domain'));
 
         $maxReferences = filter_var($input->getOption('max-references'), FILTER_VALIDATE_INT);
-        if ($maxReferences === false || $maxReferences < 0) {
+        if (false === $maxReferences || $maxReferences < 0) {
             $io->error('The --max-references option must be a non-negative integer.');
 
             return Command::INVALID;
@@ -50,7 +50,7 @@ final class CrawlCommand extends Command
         $referencesCrawled = 0;
         $crawlReferences = (bool) $input->getOption('crawl-references');
 
-        while ($queue !== []) {
+        while ([] !== $queue) {
             $url = array_shift($queue);
             try {
                 $result = $this->storage->merge($this->crawler->crawl($url));

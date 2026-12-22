@@ -19,7 +19,7 @@ final class JsonCrawlStorage implements CrawlStorageInterface
         }
 
         $contents = file_get_contents($this->filePath);
-        if ($contents === false || trim($contents) === '') {
+        if (false === $contents || '' === trim($contents)) {
             return [];
         }
 
@@ -43,7 +43,7 @@ final class JsonCrawlStorage implements CrawlStorageInterface
         }
 
         $handle = fopen($this->filePath, 'c+');
-        if ($handle === false) {
+        if (false === $handle) {
             throw new \RuntimeException(sprintf('Could not open crawl storage file "%s".', $this->filePath));
         }
 
@@ -52,7 +52,7 @@ final class JsonCrawlStorage implements CrawlStorageInterface
                 throw new \RuntimeException('Could not lock crawl storage file.');
             }
             $contents = stream_get_contents($handle);
-            $records = $contents === '' ? [] : json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+            $records = '' === $contents ? [] : json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
             if (!is_array($records) || !array_is_list($records)) {
                 throw new \RuntimeException('Crawl storage must contain a JSON array.');
             }
@@ -64,7 +64,7 @@ final class JsonCrawlStorage implements CrawlStorageInterface
                 }
             }
             // Ensure the record being merged has an ID before resolving references.
-            if ($index === null) {
+            if (null === $index) {
                 $result = ['id' => Uuid::v4()->toRfc4122(), ...$result];
             } else {
                 $result['id'] = $records[$index]['id'] ?? Uuid::v4()->toRfc4122();
@@ -86,7 +86,7 @@ final class JsonCrawlStorage implements CrawlStorageInterface
                 ];
             }
 
-            if ($index === null) {
+            if (null === $index) {
                 $result['references'] = $references;
                 $records[] = $result;
             } else {
@@ -126,6 +126,7 @@ final class JsonCrawlStorage implements CrawlStorageInterface
             }
             fflush($handle);
             flock($handle, LOCK_UN);
+
             return $result;
         } finally {
             fclose($handle);
@@ -141,12 +142,13 @@ final class JsonCrawlStorage implements CrawlStorageInterface
         $domains = [];
         foreach ($references as $reference) {
             $domain = is_string($reference) ? $reference : (is_array($reference) ? ($reference['target'] ?? null) : null);
-            if (is_string($domain) && $domain !== '') {
+            if (is_string($domain) && '' !== $domain) {
                 $domains[$domain] = true;
             }
         }
         $result = array_keys($domains);
         sort($result, SORT_STRING);
+
         return $result;
     }
 }

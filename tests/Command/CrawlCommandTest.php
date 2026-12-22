@@ -3,8 +3,8 @@
 namespace App\Tests\Command;
 
 use App\Command\CrawlCommand;
-use App\Service\CrawlException;
 use App\Service\CrawlerInterface;
+use App\Service\CrawlException;
 use App\Service\CrawlStorageInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -17,7 +17,7 @@ final class CrawlCommandTest extends TestCase
         $crawler->expects(self::exactly(3))
             ->method('crawl')
             ->willReturnCallback(static function (string $url): array {
-                if ($url === 'https://broken.example/') {
+                if ('https://broken.example/' === $url) {
                     throw new CrawlException('Connection failed');
                 }
 

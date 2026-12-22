@@ -31,6 +31,21 @@ final class JsonCrawlStorage implements CrawlStorageInterface
         return $records;
     }
 
+    /** @return array{crawled: int, pending: int, failed: int, total: int} */
+    public function stats(): array
+    {
+        $stats = ['crawled' => 0, 'pending' => 0, 'failed' => 0];
+        foreach ($this->all() as $record) {
+            $status = $record['status'] ?? null;
+            if (is_string($status) && array_key_exists($status, $stats)) {
+                ++$stats[$status];
+            }
+        }
+        $stats['total'] = array_sum($stats);
+
+        return $stats;
+    }
+
     /** @param array<string, mixed> $result */
     public function merge(array $result): array
     {

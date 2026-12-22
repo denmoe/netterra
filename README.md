@@ -24,6 +24,14 @@ Expected response: `{"status":"ok"}`.
 
 ## Homepage crawl (MVP)
 
+Get the current number of domains in each crawl state with `GET /api/stats`:
+
+```sh
+curl http://127.0.0.1:8000/api/stats
+```
+
+The JSON response contains `crawled`, `pending`, and `failed` counts, plus `total`, their sum. A missing crawl storage file returns zero for each count.
+
 `POST /api/crawl` accepts JSON containing a domain. Successful responses are saved in `var/crawls.json`, with one record per normalized target domain. Each record has a stable `id`. Its `references` list contains objects with the referenced domain in `target` and that domain record's ID in `targetId`. `targetId` is `null` until that domain has been crawled and stored; a later crawl fills in the ID. Repeated crawls merge references by target domain. Override the storage path with `CRAWL_STORAGE_FILE`.
 
 The start URL is automatically set to HTTPS with a root path:

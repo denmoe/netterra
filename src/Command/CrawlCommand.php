@@ -15,7 +15,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:crawl',
-    description: 'Crawl a domain homepage and store its referenced domains.',
+    description: 'Crawl a domain homepage or resume with the next pending target.',
 )]
 final class CrawlCommand extends Command
 {
@@ -28,7 +28,8 @@ final class CrawlCommand extends Command
 
     protected function configure(): void
     {
-        $this->addArgument('domain', InputArgument::REQUIRED, 'Domain name to crawl (for example: example.org)');
+        $this->addArgument('domain', InputArgument::OPTIONAL, 'Domain name to crawl (for example: example.org)');
+        $this->addOption('resume', null, InputOption::VALUE_NONE, 'Crawl the next pending target from storage');
         $this->addOption('crawl-references', null, InputOption::VALUE_NONE, 'Also crawl domains found on the homepage');
         $this->addOption('max-references', null, InputOption::VALUE_REQUIRED, 'Maximum number of discovered domains to crawl', '10');
     }
@@ -37,6 +38,31 @@ final class CrawlCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
         $domain = trim((string) $input->getArgument('domain'));
+        $resume = (bool) $input->getOption('resume');
+        if ($resume && '' !== $domain) {
+            $io->error('Do not provide a domain when using --resume.');
+
+            return Command::INVALID;
+        }
+        if ($resume) {
+            try {
+                $domain = $this->storage->nextPendingTarget() ?? '';
+            } catch (\Throwable $exception) {
+                $io->error('Could not read pending crawl targets: '.$exception->getMessage());
+
+                return Command::FAILURE;
+            }
+            if ('' === $domain) {
+                $io->error('No pending crawl targets found. Provide a domain to start a crawl.');
+
+                return Command::INVALID;
+            }
+            $io->note(sprintf('Resuming with pending target %s.', $domain));
+        } elseif ('' === $domain) {
+            $io->error('Provide a domain or use --resume to crawl the next pending target.');
+
+            return Command::INVALID;
+        }
 
         $maxReferences = filter_var($input->getOption('max-references'), FILTER_VALIDATE_INT);
         if (false === $maxReferences || $maxReferences < 0) {
@@ -53,7 +79,12 @@ final class CrawlCommand extends Command
         while ([] !== $queue) {
             $url = array_shift($queue);
             try {
-                $result = $this->storage->merge($this->crawler->crawl($url));
+                $crawlResult = $this->crawler->crawl($url);
+                // A redirect may change the crawler's final host. Keep the requested
+                // target as the storage key so a resumed pending record is completed.
+                $requestedTarget = strtolower((string) parse_url($url, PHP_URL_HOST));
+                $crawlResult['target'] = $requestedTarget;
+                $result = $this->storage->merge($crawlResult);
             } catch (CrawlException $exception) {
                 $failedTarget = strtolower((string) parse_url($url, PHP_URL_HOST));
                 $this->storage->markFailed($failedTarget, $exception->getMessage(), $exception->httpStatus);

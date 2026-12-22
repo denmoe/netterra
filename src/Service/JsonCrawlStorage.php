@@ -31,6 +31,17 @@ final class JsonCrawlStorage implements CrawlStorageInterface
         return $records;
     }
 
+    public function nextPendingTarget(): ?string
+    {
+        foreach ($this->all() as $record) {
+            if (is_array($record) && 'pending' === ($record['status'] ?? null) && is_string($record['target'] ?? null)) {
+                return $record['target'];
+            }
+        }
+
+        return null;
+    }
+
     /** @return array{crawled: int, pending: int, failed: int, total: int} */
     public function stats(): array
     {
